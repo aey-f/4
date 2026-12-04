@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบสะสมแต้ม - ร้านญาญ่า</title>
+    <!-- โหลด Tailwind CSS สำหรับจัดหน้าเว็บให้สวยงามและรองรับทุกหน้าจอ -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- โหลดฟอนต์ Prompt จาก Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- โหลดไอคอน Lucide แบบ SVG -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- โหลด Supabase JS SDK v2 -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                    },
+                    colors: {
+                        cream: {
+                            50: '#FFFDFB',
+                            100: '#FDF8F5',
+                            200: '#F7ECE6',
+                        },
+                        yayaPink: {
+                            50: '#FFF5F7',
+                            100: '#FFE4EA',
+                            200: '#FFCCD7',
+                            300: '#FFA3B8',
+                            400: '#F47292',
+                            500: '#E55377',
+                            600: '#C9385D',
+                        },
+                        yayaText: '#4A3B3E',
+                        yayaMuted: '#8C7A7E'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FCE4EC;
+            background: linear-gradient(-45deg, #FCE4EC, #FAD0DC, #FFF7D6, #F8BBD0, #FDE8EE);
+            background-size: 320% 320%;
+            animation: softCreamPinkGradient 14s ease-in-out infinite;
+            color: #4A3B3E;
+            font-family: 'Prompt', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        @keyframes softCreamPinkGradient {
+            0%   { background-position: 0% 50%; }
+            50%  { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* ================= พื้นหลัง Aurora Glow ฉากหลัง ================= */
+        .aurora-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+        .aurora-blob {
+            position: absolute;
+            border-radius: 9999px;
+            -webkit-filter: blur(42px);
+            filter: blur(42px);
+            will-change: transform;
+        }
+        .aurora-blob-1 {
+            top: -5%;
+            left: -8%;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(255, 243, 176, 0.65) 0%, rgba(255, 249, 214, 0.35) 48%, transparent 74%);
+            animation: auroraFloat1 8s ease-in-out infinite alternate;
+        }
+        .aurora-blob-2 {
+            top: 22%;
+            right: -8%;
+            width: 430px;
+            height: 430px;
+            background: radial-gradient(circle, rgba(255, 240, 165, 0.6) 0%, rgba(255, 248, 209, 0.32) 48%, transparent 74%);
+            animation: auroraFloat2 10s ease-in-out infinite alternate;
+        }
+        .aurora-blob-3 {
+            bottom: -6%;
+            left: 12%;
+            width: 460px;
+            height: 360px;
+            background: radial-gradient(circle, rgba(244, 114, 146, 0.55) 0%, rgba(255, 244, 184, 0.28) 50%, transparent 75%);
+            animation: auroraFloat3 11s ease-in-out infinite alternate;
+        }
+        @keyframes auroraFloat1 {
+            0%   { transform: translate3d(0, 0, 0) scale(1); }
+            100% { transform: translate3d(130px, 150px, 0) scale(1.22); }
+        }
+        @keyframes auroraFloat2 {
+            0%   { transform: translate3d(0, 0, 0) scale(1.05); }
+            100% { transform: translate3d(-150px, -95px, 0) scale(0.95); }
+        }
+        @keyframes auroraFloat3 {
+            0%   { transform: translate3d(0, 0, 0) scale(1); }
+            100% { transform: translate3d(115px, -135px, 0) scale(1.18); }
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FDF8F5;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #FFCCD7;
+            border-radius: 10px;
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ================= อนิเมชัน Heart Pulse แบบนุ่มนวล ================= */
+        .heart-pulse-btn {
+            position: relative;
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, background-color 0.2s ease;
+            will-change: transform;
+        }
+        .heart-pulse-btn:active {
+            transform: scale(0.96);
+        }
+        .is-heart-pulsing {
+            animation: softHeartPulse 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        @keyframes softHeartPulse {
+            0%   { transform: scale(1); }
+            22%  { transform: scale(1.045); box-shadow: 0 0 0 4px rgba(244, 114, 146, 0.22); }
+            45%  { transform: scale(0.99);  box-shadow: 0 0 0 2px rgba(244, 114, 146, 0.12); }
+            68%  { transform: scale(1.025); box-shadow: 0 0 0 5px rgba(244, 114, 146, 0.08); }
+            100% { transform: scale(1);     box-shadow: 0 0 0 0 rgba(244, 114, 146, 0); }
+        }
+
+        .floating-mini-heart {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            color: #F47292;
+            font-size: 13px;
+            line-height: 1;
+            user-select: none;
+            animation: floatHeartSoft 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            will-change: transform, opacity;
+        }
+        @keyframes floatHeartSoft {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -20%) scale(0.6);
+            }
+            25% {
+                opacity: 0.85;
+                transform: translate(-50%, -65%) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -150%) scale(0.85);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            body,
+            .aurora-blob,
+            .fade-in,
+            .is-heart-pulsing,
+            .floating-mini-heart,
+            .logo-ambient-heart {
+                animation: none !important;
+                transition: none !important;
+            }
+            body {
+                background: #FDF8F5 !important;
+            }
+            .logo-ambient-heart {
+                display: none !important;
+            }
+            .heart-pulse-btn:active {
+                transform: none !important;
+            }
+        }
+
+        /* ================= อนิเมชันหัวใจลอยช้ามุมโลโก้ ================= */
+        .logo-ambient-heart {
+            position: absolute;
+            pointer-events: none;
+            user-select: none;
+            line-height: 1;
+            will-change: transform, opacity;
+            opacity: 0;
+        }
+        .logo-heart-1 {
+            top: -3px;
+            right: -3px;
+            font-size: 11px;
+            color: #F47292;
+            animation: slowDriftHeart1 4.6s ease-in-out infinite;
+        }
+        .logo-heart-2 {
+            top: 8px;
+            right: -6px;
+            font-size: 9px;
+            color: #FFA3B8;
+            animation: slowDriftHeart2 5.4s ease-in-out 1.6s infinite;
+        }
+        .logo-heart-3 {
+            top: -2px;
+            left: -2px;
+            font-size: 8px;
+            color: #F47292;
+            animation: slowDriftHeart3 6.2s ease-in-out 3.1s infinite;
+        }
+
+        @keyframes slowDriftHeart1 {
+            0%   { opacity: 0; transform: translate(0, 2px) scale(0.75) rotate(-6deg); }
+            25%  { opacity: 0.85; }
+            75%  { opacity: 0.45; }
+            100% { opacity: 0; transform: translate(6px, -13px) scale(1.05) rotate(10deg); }
+        }
+        @keyframes slowDriftHeart2 {
+            0%   { opacity: 0; transform: translate(0, 2px) scale(0.7) rotate(5deg); }
+            30%  { opacity: 0.75; }
+            75%  { opacity: 0.35; }
+            100% { opacity: 0; transform: translate(8px, -11px) scale(0.95) rotate(-8deg); }
+        }
+        @keyframes slowDriftHeart3 {
+            0%   { opacity: 0; transform: translate(0, 2px) scale(0.7) rotate(-4deg); }
+            30%  { opacity: 0.65; }
+            75%  { opacity: 0.3; }
+            100% { opacity: 0; transform: translate(-5px, -12px) scale(0.95) rotate(-12deg); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-yayaPink-200 relative">
+
+    <!-- ================= แสง Aurora Glow ฉากหลังแบบนุ่มนวล ================= -->
+    <div aria-hidden="true" class="aurora-backdrop">
+        <div class="aurora-blob aurora-blob-1"></div>
+        <div class="aurora-blob aurora-blob-2"></div>
+        <div class="aurora-blob aurora-blob-3"></div>
+    </div>
+
+    <!-- ================= แถบสถานะการเชื่อมต่อฐานข้อมูลจริง ================= -->
+    <div id="connection-banner" class="relative z-10 bg-emerald-50/90 backdrop-blur-sm text-emerald-700 text-xs sm:text-sm py-2 px-4 text-center font-medium border-b border-emerald-200 flex items-center justify-center gap-2">
+        <span id="connection-dot" class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span id="connection-text">กำลังเชื่อมต่อฐานข้อมูลร้านญาญ่า...</span>
+    </div>
+
+    <!-- ================= ส่วนหัวเว็บไซต์ (Navbar) ================= -->
+    <header class="bg-white/80 backdrop-blur-md sticky top-0 z-40 border-b border-cream-200 shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- โลโก้และชื่อร้าน -->
+            <div class="flex items-center gap-3">
+                <div class="relative shrink-0">
+                    <img src="https://i.postimg.cc/gk0Knnvs/IMG-3076.png" 
+                         alt="โลโก้ร้านญาญ่า" 
+                         onerror="this.src='https://placehold.co/100x100/FFE4EA/E55377?text=Yaya'"
+                         class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl object-cover border-2 border-yayaPink-200 shadow-sm bg-cream-50">
+                    <span aria-hidden="true" class="logo-ambient-heart logo-heart-1">♥</span>
+                    <span aria-hidden="true" class="logo-ambient-heart logo-heart-2">♥</span>
+                    <span aria-hidden="true" class="logo-ambient-heart logo-heart-3">♥</span>
+                </div>
+                <div>
+                    <h1 id="header-shop-name" class="text-lg sm:text-xl font-bold text-yayaText leading-tight">ร้านญาญ่า</h1>
+                    <p id="header-shop-tagline" class="text-xs text-yayaMuted">สะสมแต้มความสุข แลกของรางวัลสุดพิเศษ</p>
+                </div>
+            </div>
+
+            <!-- ปุ่มสลับโหมด หน้าบ้าน (ลูกค้า) / หลังบ้าน (เจ้าของร้าน) -->
+            <nav class="flex bg-cream-100 p-1 rounded-2xl border border-cream-200 w-full sm:w-auto justify-center">
+                <button onclick="switchRole('customer')" id="nav-customer" 
+                        class="heart-pulse-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 flex items-center justify-center gap-1.5 bg-yayaPink-400 text-white shadow-sm">
+                    <i data-lucide="heart" class="w-4 h-4"></i>
+                    <span>หน้าลูกค้า</span>
+                </button>
+                <button onclick="switchRole('admin')" id="nav-admin" 
+                        class="heart-pulse-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 flex items-center justify-center gap-1.5 text-yayaMuted hover:text-yayaText">
+                    <i data-lucide="lock" id="nav-admin-icon" class="w-4 h-4"></i>
+                    <span>หลังบ้านร้านค้า</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ================= กล่องแจ้งเตือนแบบน่ารัก (แทน alert()) ================= -->
+    <div id="toast-box" class="fixed bottom-5 right-5 left-5 sm:left-auto sm:w-80 bg-white border-2 border-yayaPink-200 shadow-xl rounded-2xl p-4 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none flex items-start gap-3">
+        <div id="toast-icon" class="p-2 rounded-xl bg-yayaPink-100 text-yayaPink-500 shrink-0">
+            <i data-lucide="sparkles" class="w-5 h-5"></i>
+        </div>
+        <div class="flex-1">
+            <h4 id="toast-title" class="text-sm font-semibold text-yayaText">แจ้งเตือน</h4>
+            <p id="toast-message" class="text-xs text-yayaMuted mt-0.5">ข้อความแจ้งเตือน</p>
+        </div>
+    </div>
+
+    <!-- ================= พื้นที่เนื้อหาหลัก (Main Content) ================= -->
+    <main class="relative z-10 flex-1 max-w-4xl w-full mx-auto px-4 py-6 sm:py-8">
+
+        <!-- ========================================================= -->
+        <!-- 1. ส่วนหน้าบ้าน: สำหรับลูกค้า (Customer View)                -->
+        <!-- ========================================================= -->
+        <section id="view-customer" class="fade-in space-y-6">
+            
+            <!-- การ์ดค้นหาแต้มสะสม -->
+            <div class="bg-white/90 backdrop-blur-md rounded-3xl p-6 sm:p-8 shadow-sm border border-cream-200 text-center relative overflow-hidden">
+                <div class="absolute -top-10 -right-10 w-32 h-32 bg-yayaPink-50 rounded-full opacity-70 pointer-events-none"></div>
+                <div class="absolute -bottom-10 -left-10 w-28 h-28 bg-cream-100 rounded-full opacity-70 pointer-events-none"></div>
+
+                <span class="inline-block px-3 py-1 bg-yayaPink-50 text-yayaPink-500 text-xs font-medium rounded-full mb-3 border border-yayaPink-100">
+                    เช็กยอดสะสมง่ายๆ เพียง 1 วินาที
+                </span>
+                <h2 class="text-xl sm:text-2xl font-bold text-yayaText mb-2">ตรวจสอบแต้มสะสมของคุณ</h2>
+                <p class="text-sm text-yayaMuted mb-6 max-w-md mx-auto">กรอก <b>ชื่อเล่น/ชื่อจริง</b> หรือ <b>รหัสสมาชิก</b> เพื่อดูคะแนนสะสมและของรางวัลที่แลกได้</p>
+
+                <!-- ช่องกรอกค้นหา -->
+                <form onsubmit="handleCustomerSearch(event)" class="max-w-md mx-auto flex flex-col sm:flex-row gap-2.5">
+                    <div class="relative flex-1">
+                        <i data-lucide="search" class="w-4 h-4 text-yayaMuted absolute left-4 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="customer-search-input" 
+                               placeholder="เช่น YAYA01 หรือ น้องเมย์" 
+                               class="w-full pl-10 pr-4 py-3.5 rounded-2xl bg-cream-50 border border-cream-200 focus:border-yayaPink-400 focus:bg-white focus:outline-none text-sm transition-all">
+                    </div>
+                    <button type="submit" id="btn-customer-search"
+                            class="heart-pulse-btn px-6 py-3.5 rounded-2xl bg-yayaPink-400 hover:bg-yayaPink-500 text-white font-medium text-sm shadow-sm transition-all flex items-center justify-center gap-2 shrink-0">
+                        <span>ดูแต้มของฉัน</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </form>
+
+                <!-- ปุ่มกดค้นหาตัวอย่างด่วน -->
+                <div class="mt-4 pt-4 border-t border-cream-100 flex flex-wrap items-center justify-center gap-2 text-xs text-yayaMuted">
+                    <span>ทดลองค้นหารหัสสมาชิก:</span>
+                    <button type="button" onclick="quickFillSearch('YAYA01')" class="px-2.5 py-1 rounded-lg bg-cream-100 hover:bg-yayaPink-100 text-yayaText transition">YAYA01</button>
+                    <button type="button" onclick="quickFillSearch('YAYA02')" class="px-2.5 py-1 rounded-lg bg-cream-100 hover:bg-yayaPink-100 text-yayaText transition">YAYA02</button>
+                    <button type="button" onclick="quickFillSearch('YAYA03')" class="px-2.5 py-1 rounded-lg bg-cream-100 hover:bg-yayaPink-100 text-yayaText transition">YAYA03</button>
+                </div>
+            </div>
+
+            <!-- การ์ดแสดงผลข้อมูลลูกค้า (ซ่อนไว้จนกว่าจะค้นหาเจอ) -->
+            <div id="customer-result-card" class="hidden fade-in bg-gradient-to-br from-yayaPink-400 to-yayaPink-500 rounded-3xl p-6 sm:p-8 text-white shadow-md relative overflow-hidden">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/20 pb-5">
+                    <div>
+                        <div class="flex items-center gap-2 mb-1">
+                            <span id="res-member-id" class="px-2.5 py-0.5 bg-white/20 rounded-lg text-xs font-medium tracking-wider">YAYA01</span>
+                            <span class="text-xs text-white/80">• สมาชิกร้านญาญ่า</span>
+                        </div>
+                        <h3 id="res-member-name" class="text-2xl font-bold">คุณเมย์</h3>
+                        <p id="res-member-note" class="text-xs text-white/85 mt-1">สถานะ: สมาชิกทั่วไป</p>
+                    </div>
+                    <div class="bg-white/15 backdrop-blur-sm rounded-2xl p-4 text-center sm:min-w-[140px] border border-white/20">
+                        <p class="text-xs text-white/90 mb-0.5">แต้มสะสมปัจจุบัน</p>
+                        <div class="flex items-baseline justify-center gap-1">
+                            <span id="res-member-points" class="text-3xl sm:text-4xl font-bold">0</span>
+                            <span class="text-xs">แต้ม</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- แถบความคืบหน้าสู่ของรางวัลถัดไป -->
+                <div class="mt-5">
+                    <div class="flex justify-between text-xs mb-2">
+                        <span id="res-progress-label">ความคืบหน้าการสะสมแต้ม</span>
+                        <span id="res-progress-percent" class="font-semibold">0%</span>
+                    </div>
+                    <div class="w-full bg-black/15 rounded-full h-3 overflow-hidden p-0.5">
+                        <div id="res-progress-bar" class="bg-white h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                    <p id="res-reward-hint" class="text-xs text-white/90 mt-2.5 flex items-center gap-1.5">
+                        <i data-lucide="gift" class="w-4 h-4 shrink-0"></i>
+                        <span>สะสมเพิ่มอีกนิดเพื่อแลกรับของรางวัลสุดน่ารัก!</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- รายการของรางวัลหน้าร้าน -->
+            <div class="bg-white/90 backdrop-blur-md rounded-3xl p-6 shadow-sm border border-cream-200">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="text-lg font-bold text-yayaText flex items-center gap-2">
+                            <i data-lucide="gift" class="w-5 h-5 text-yayaPink-400"></i>
+                            <span>ของรางวัลและสิทธิพิเศษ</span>
+                        </h3>
+                        <p class="text-xs text-yayaMuted">แจ้งรหัสสมาชิกกับหน้าร้านเพื่อแลกของรางวัลได้เลย</p>
+                    </div>
+                    <button onclick="loadPublicData()" title="รีเฟรชข้อมูลล่าสุด" class="p-2 rounded-xl bg-cream-100 hover:bg-yayaPink-100 text-yayaMuted hover:text-yayaPink-600 transition">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <div id="customer-rewards-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
+                    <p class="text-xs text-yayaMuted col-span-full text-center py-6">กำลังโหลดรายการของรางวัล...</p>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 2. ส่วนหลังบ้าน: สำหรับเจ้าของร้าน (Admin View + Auth)    -->
+        <!-- ========================================================= -->
+        <section id="view-admin" class="hidden fade-in space-y-6">
+            
+            <!-- 2.1 ฟอร์มเข้าสู่ระบบแอดมิน (แสดงเมื่อยังไม่ได้ล็อกอิน) -->
+            <div id="admin-login-box" class="max-w-md mx-auto bg-white/95 backdrop-blur-md rounded-3xl p-6 sm:p-8 shadow-sm border border-cream-200">
+                <div class="text-center mb-6">
+                    <div class="w-12 h-12 rounded-2xl bg-yayaPink-100 text-yayaPink-500 flex items-center justify-center mx-auto mb-3">
+                        <i data-lucide="shield-check" class="w-6 h-6"></i>
+                    </div>
+                    <h2 class="text-xl font-bold text-yayaText">เข้าสู่ระบบหลังบ้านร้านค้า</h2>
+                    <p class="text-xs text-yayaMuted mt-1">กรุณาเข้าสู่ระบบด้วยบัญชีแอดมิน Supabase เพื่อจัดการแต้มและของรางวัล</p>
+                </div>
+
+                <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-medium text-yayaText mb-1.5">อีเมลแอดมิน</label>
+                        <input type="email" id="admin-email-input" required placeholder="admin@example.com"
+                               class="w-full px-4 py-3 rounded-2xl bg-cream-50 border border-cream-200 text-sm focus:outline-none focus:border-yayaPink-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-yayaText mb-1.5">รหัสผ่าน</label>
+                        <input type="password" id="admin-password-input" required placeholder="••••••••"
+                               class="w-full px-4 py-3 rounded-2xl bg-cream-50 border border-cream-200 text-sm focus:outline-none focus:border-yayaPink-400">
+                    </div>
+                    <button type="submit" id="btn-admin-login"
+                            class="heart-pulse-btn w-full py-3.5 rounded-2xl bg-yayaPink-400 hover:bg-yayaPink-500 text-white font-medium text-sm shadow-sm transition flex items-center justify-center gap-2">
+                        <i data-lucide="log-in" class="w-4 h-4"></i>
+                        <span>เข้าสู่ระบบ</span>
+                    </button>
+                </form>
+
+                <!-- กล่องแสดงรายละเอียด Error เวลาล็อกอินไม่ผ่าน -->
+                <div id="admin-login-error-box" class="hidden mt-4 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 leading-relaxed"></div>
+            </div>
+
+            <!-- 2.2 แผงควบคุมหลังบ้าน (แสดงเมื่อยืนยันสิทธิ์แอดมินผ่านแล้วเท่านั้น) -->
+            <div id="admin-dashboard-box" class="hidden space-y-6">
+                
+                <!-- แถบแสดงสถานะแอดมินที่ล็อกอินอยู่ -->
+                <div class="bg-white/90 backdrop-blur-md border border-cream-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                            <i data-lucide="user-check" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-yayaText">เข้าสู่ระบบแอดมินเรียบร้อย</p>
+                            <p id="admin-logged-email" class="text-[11px] text-yayaMuted">-</p>
+                        </div>
+                    </div>
+                    <button onclick="handleAdminLogout()" class="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-medium transition flex items-center gap-1.5">
+                        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                        <span>ออกจากระบบ</span>
+                    </button>
+                </div>
+
+                <!-- แท็บเมนูย่อยในหลังบ้าน -->
+                <div class="flex gap-2 overflow-x-auto pb-1">
+                    <button onclick="switchAdminTab('members')" id="tab-btn-members" class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-medium bg-yayaPink-400 text-white shadow-sm shrink-0 transition">
+                        1. จัดการแต้มลูกค้า
+                    </button>
+                    <button onclick="switchAdminTab('rewards')" id="tab-btn-rewards" class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-medium bg-white/95 text-yayaText border border-cream-200 hover:bg-cream-50 shrink-0 transition">
+                        2. จัดการของรางวัล
+                    </button>
+                    <button onclick="switchAdminTab('shop')" id="tab-btn-shop" class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-medium bg-white/95 text-yayaText border border-cream-200 hover:bg-cream-50 shrink-0 transition">
+                        3. ตั้งค่าข้อความร้าน
+                    </button>
+                </div>
+
+                <!-- แท็บย่อย 1: จัดการข้อมูลลูกค้าและแต้มสะสม -->
+                <div id="admin-tab-members" class="space-y-4">
+                    <!-- ฟอร์มเพิ่มลูกค้าใหม่ -->
+                    <div class="bg-white/90 backdrop-blur-md rounded-3xl p-5 sm:p-6 shadow-sm border border-cream-200">
+                        <h3 class="text-base font-bold text-yayaText mb-3 flex items-center gap-2">
+                            <i data-lucide="user-plus" class="w-4 h-4 text-yayaPink-500"></i>
+                            <span>เพิ่มรายชื่อลูกค้าใหม่</span>
+                        </h3>
+                        <form onsubmit="handleAddMember(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                            <input type="text" id="new-member-code" placeholder="รหัส (เช่น YAYA04)" required
+                                   class="px-3.5 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm focus:outline-none focus:border-yayaPink-400">
+                            <input type="text" id="new-member-name" placeholder="ชื่อลูกค้า (เช่น คุณฟ้า)" required
+                                   class="px-3.5 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm focus:outline-none focus:border-yayaPink-400">
+                            <input type="number" id="new-member-points" placeholder="แต้มเริ่มต้น (เช่น 10)" min="0" value="0" required
+                                   class="px-3.5 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm focus:outline-none focus:border-yayaPink-400">
+                            <button type="submit" id="btn-add-member" class="px-4 py-2.5 rounded-xl bg-yayaPink-400 hover:bg-yayaPink-500 text-white text-sm font-medium transition shadow-sm">
+                                + เพิ่มสมาชิก
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- รายชื่อลูกค้าทั้งหมดและการปรับแต้ม -->
+                    <div class="bg-white/90 backdrop-blur-md rounded-3xl p-5 sm:p-6 shadow-sm border border-cream-200">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <h3 class="text-base font-bold text-yayaText">รายชื่อสมาชิกทั้งหมด (<span id="admin-member-count">0</span> คน)</h3>
+                            <div class="flex items-center gap-2">
+                                <input type="text" id="admin-member-filter" oninput="renderAdminMembers()" placeholder="กรองชื่อหรือรหัส..."
+                                       class="px-3 py-1.5 rounded-xl bg-cream-50 border border-cream-200 text-xs focus:outline-none focus:border-yayaPink-400">
+                                <button onclick="loadAdminMembers()" title="โหลดข้อมูลใหม่" class="p-1.5 rounded-xl bg-cream-100 hover:bg-yayaPink-100 text-yayaMuted transition">
+                                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="admin-members-list" class="space-y-3">
+                            <p class="text-xs text-yayaMuted text-center py-6">กำลังโหลดรายชื่อสมาชิก...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- แท็บย่อย 2: จัดการของรางวัล -->
+                <div id="admin-tab-rewards" class="hidden space-y-4">
+                    <div class="bg-white/90 backdrop-blur-md rounded-3xl p-5 sm:p-6 shadow-sm border border-cream-200">
+                        <h3 class="text-base font-bold text-yayaText mb-3">เพิ่มของรางวัลใหม่</h3>
+                        <form onsubmit="handleAddReward(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                            <input type="text" id="new-reward-title" placeholder="ชื่อของรางวัล (เช่น ฟรีเครื่องดื่ม)" required
+                                   class="sm:col-span-2 px-3.5 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm focus:outline-none focus:border-yayaPink-400">
+                            <input type="number" id="new-reward-points" placeholder="แต้มที่ใช้แลก (เช่น 50)" min="1" required
+                                   class="px-3.5 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm focus:outline-none focus:border-yayaPink-400">
+                            <button type="submit" id="btn-add-reward" class="px-4 py-2.5 rounded-xl bg-yayaPink-400 hover:bg-yayaPink-500 text-white text-sm font-medium transition shadow-sm">
+                                + เพิ่มของรางวัล
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="bg-white/90 backdrop-blur-md rounded-3xl p-5 sm:p-6 shadow-sm border border-cream-200">
+                        <h3 class="text-base font-bold text-yayaText mb-4">รายการของรางวัลหน้าร้าน</h3>
+                        <div id="admin-rewards-list" class="space-y-3">
+                            <!-- รายการของรางวัลจะถูกสร้างจาก JavaScript -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- แท็บย่อย 3: ตั้งค่าข้อมูลร้าน -->
+                <div id="admin-tab-shop" class="hidden">
+                    <div class="bg-white/90 backdrop-blur-md rounded-3xl p-5 sm:p-6 shadow-sm border border-cream-200 space-y-4">
+                        <h3 class="text-base font-bold text-yayaText">ปรับแต่งข้อความแสดงผลหน้าร้าน</h3>
+                        <div class="space-y-3 max-w-lg">
+                            <div>
+                                <label class="block text-xs font-medium text-yayaMuted mb-1">ชื่อร้านค้า</label>
+                                <input type="text" id="setting-shop-name" value="ร้านญาญ่า"
+                                       class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm focus:outline-none focus:border-yayaPink-400">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-yayaMuted mb-1">คำโปรยใต้ชื่อร้าน</label>
+                                <input type="text" id="setting-shop-tagline" value="สะสมแต้มความสุข แลกของรางวัลสุดพิเศษ"
+                                       class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm focus:outline-none focus:border-yayaPink-400">
+                            </div>
+                            <button onclick="saveShopSettings()" id="btn-save-shop" class="px-5 py-2.5 rounded-xl bg-yayaPink-400 hover:bg-yayaPink-500 text-white text-sm font-medium transition shadow-sm">
+                                บันทึกการเปลี่ยนแปลง
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ================= ส่วนท้ายเว็บไซต์ (Footer) ================= -->
+    <footer class="relative z-10 py-6 px-4 text-center text-xs text-yayaMuted border-t border-cream-200 bg-white/60 backdrop-blur-sm">
+        <p>© 2026 <span id="footer-shop-name" class="font-medium text-yayaText">ร้านญาญ่า</span> • ระบบสะสมแต้มสมาชิกออนไลน์</p>
+    </footer>
+
+    <!-- ================= ระบบการทำงานเชื่อมต่อ Supabase จริง ================= -->
+    <script>
+        // ระบบเก็บ Session สำรองในหน่วยความจำ กรณีเปิดในหน้าต่าง Preview ที่บล็อก localStorage
+        const memoryStorage = {};
+        const safeStorageAdapter = {
+            getItem: (key) => {
+                try { return window.localStorage.getItem(key); } catch (e) { return memoryStorage[key] || null; }
+            },
+            setItem: (key, value) => {
+                try { window.localStorage.setItem(key, value); } catch (e) { memoryStorage[key] = value; }
+            },
+            removeItem: (key) => {
+                try { window.localStorage.removeItem(key); } catch (e) { delete memoryStorage[key]; }
+            }
+        };
+
+        // 1. ตั้งค่าการเชื่อมต่อ Supabase (ใช้ Project URL และ Publishable Key เท่านั้น)
+        const SUPABASE_URL = 'https://bfwlagtmqdngqwopsbpp.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_QTvb5l4C4tjlGwK3dwsG0w_9pNsBv4z';
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+            auth: {
+                storage: safeStorageAdapter,
+                persistSession: true,
+                autoRefreshToken: true,
+                detectSessionInUrl: false
+            }
+        });
+
+        // ตัวแปรเก็บสถานะในหน้าเว็บ
+        let rewardsList = [];
+        let adminMembersList = [];
+        let currentSearchedMemberCode = null;
+        let isAdminVerified = false;
+        let pendingDeleteMemberId = null;
+        let pendingDeleteRewardId = null;
+
+        // เริ่มต้นทำงานเมื่อโหลดหน้าเว็บเสร็จ
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (window.lucide) lucide.createIcons();
+            initHeartPulseButtons();
+            await loadPublicData();
+            await checkAuthSession();
+        });
+
+        // อัปเดตแถบสถานะการเชื่อมต่อด้านบน
+        function setConnectionStatus(status, text) {
+            const banner = document.getElementById('connection-banner');
+            const dot = document.getElementById('connection-dot');
+            const label = document.getElementById('connection-text');
+
+            label.textContent = text;
+            if (status === 'connected') {
+                banner.className = 'relative z-10 bg-emerald-50/90 backdrop-blur-sm text-emerald-700 text-xs sm:text-sm py-2 px-4 text-center font-medium border-b border-emerald-200 flex items-center justify-center gap-2';
+                dot.className = 'inline-block w-2 h-2 rounded-full bg-emerald-500';
+            } else if (status === 'error') {
+                banner.className = 'relative z-10 bg-red-50/90 backdrop-blur-sm text-red-700 text-xs sm:text-sm py-2 px-4 text-center font-medium border-b border-red-200 flex items-center justify-center gap-2';
+                dot.className = 'inline-block w-2 h-2 rounded-full bg-red-500';
+            } else {
+                banner.className = 'relative z-10 bg-amber-50/90 backdrop-blur-sm text-amber-700 text-xs sm:text-sm py-2 px-4 text-center font-medium border-b border-amber-200 flex items-center justify-center gap-2';
+                dot.className = 'inline-block w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+            }
+        }
+
+        // โหลดข้อมูลสาธารณะ (ชื่อร้าน + ของรางวัล) จาก Supabase
+        async function loadPublicData() {
+            try {
+                // ดึงการตั้งค่าร้านค้า
+                const { data: shopData, error: shopError } = await supabaseClient
+                    .from('yaya_shop_settings')
+                    .select('*')
+                    .eq('id', 1)
+                    .maybeSingle();
+
+                if (shopError) throw shopError;
+
+                if (shopData) {
+                    applyShopSettingsUI(shopData.shop_name, shopData.shop_tagline);
+                }
+
+                // ดึงรายการของรางวัลที่เปิดใช้งาน
+                const { data: rewardsData, error: rewardsError } = await supabaseClient
+                    .from('yaya_rewards')
+                    .select('*')
+                    .eq('is_active', true)
+                    .order('points_required', { ascending: true });
+
+                if (rewardsError) throw rewardsError;
+
+                rewardsList = rewardsData || [];
+                renderCustomerRewards();
+                renderAdminRewards();
+                setConnectionStatus('connected', 'เชื่อมต่อฐานข้อมูลร้านญาญ่าเรียบร้อยแล้ว');
+            } catch (err) {
+                console.error('Error loading public data:', err);
+                const detail = err?.message || 'Network blocked';
+                if (detail.toLowerCase().includes('fetch') || detail.toLowerCase().includes('network')) {
+                    setConnectionStatus('error', 'หน้าต่าง Preview นี้จำกัดการเชื่อมต่อภายนอก — กรุณาดาวน์โหลดไฟล์เปิดในเบราว์เซอร์จริง (Safari/Chrome)');
+                } else {
+                    setConnectionStatus('error', `เชื่อมต่อฐานข้อมูลไม่สำเร็จ: ${detail}`);
+                }
+            }
+        }
+
+        function applyShopSettingsUI(name, tagline) {
+            const safeName = name || 'ร้านญาญ่า';
+            const safeTagline = tagline || '';
+            document.getElementById('header-shop-name').textContent = safeName;
+            document.getElementById('footer-shop-name').textContent = safeName;
+            document.getElementById('header-shop-tagline').textContent = safeTagline;
+            document.getElementById('setting-shop-name').value = safeName;
+            document.getElementById('setting-shop-tagline').value = safeTagline;
+        }
+
+        // สลับหน้าจอระหว่าง "หน้าลูกค้า" และ "หลังบ้านร้านค้า"
+        function switchRole(role) {
+            const viewCustomer = document.getElementById('view-customer');
+            const viewAdmin = document.getElementById('view-admin');
+            const navCustomer = document.getElementById('nav-customer');
+            const navAdmin = document.getElementById('nav-admin');
+
+            if (role === 'customer') {
+                viewCustomer.classList.remove('hidden');
+                viewAdmin.classList.add('hidden');
+                
+                navCustomer.className = "heart-pulse-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 flex items-center justify-center gap-1.5 bg-yayaPink-400 text-white shadow-sm";
+                navAdmin.className = "heart-pulse-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 flex items-center justify-center gap-1.5 text-yayaMuted hover:text-yayaText";
+            } else {
+                viewCustomer.classList.add('hidden');
+                viewAdmin.classList.remove('hidden');
+
+                navAdmin.className = "heart-pulse-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 flex items-center justify-center gap-1.5 bg-yayaPink-400 text-white shadow-sm";
+                navCustomer.className = "heart-pulse-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 flex items-center justify-center gap-1.5 text-yayaMuted hover:text-yayaText";
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        // สลับแท็บย่อยในหน้าหลังบ้าน
+        function switchAdminTab(tabName) {
+            const tabs = ['members', 'rewards', 'shop'];
+            tabs.forEach(t => {
+                const panel = document.getElementById(`admin-tab-${t}`);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (t === tabName) {
+                    panel.classList.remove('hidden');
+                    btn.className = "px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-medium bg-yayaPink-400 text-white shadow-sm shrink-0 transition";
+                } else {
+                    panel.classList.add('hidden');
+                    btn.className = "px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-medium bg-white/95 text-yayaText border border-cream-200 hover:bg-cream-50 shrink-0 transition";
+                }
+            });
+        }
+
+        // ================= ฟังก์ชันฝั่งลูกค้า (เชื่อมต่อ RPC ค้นหาปลอดภัย) =================
+        function quickFillSearch(code) {
+            document.getElementById('customer-search-input').value = code;
+            searchMember(code);
+        }
+
+        function handleCustomerSearch(event) {
+            event.preventDefault();
+            const query = document.getElementById('customer-search-input').value.trim();
+            if (!query) {
+                showToast('กรุณากรอกข้อมูล', 'พิมพ์ชื่อหรือรหัสสมาชิกก่อนกดค้นหานะคะ', 'alert-circle');
+                return;
+            }
+            searchMember(query);
+        }
+
+        async function searchMember(query) {
+            const btn = document.getElementById('btn-customer-search');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<span>กำลังค้นหา...</span>`;
+
+            try {
+                const { data, error } = await supabaseClient.rpc('yaya_search_member_public', {
+                    search_query: query
+                });
+
+                if (error) throw error;
+
+                if (data && data.length > 0) {
+                    const found = data[0];
+                    currentSearchedMemberCode = found.member_code;
+                    displayCustomerCard(found);
+                    showToast('พบข้อมูลสมาชิก!', `ยินดีต้อนรับ ${found.full_name} ค่ะ`, 'check-circle-2');
+                } else {
+                    currentSearchedMemberCode = null;
+                    document.getElementById('customer-result-card').classList.add('hidden');
+                    showToast('ไม่พบข้อมูล', 'ไม่พบชื่อหรือรหัสสมาชิกนี้ กรุณาตรวจสอบตัวสะกดอีกครั้งนะคะ', 'search-x');
+                }
+            } catch (err) {
+                console.error('Search error:', err);
+                showToast('เกิดข้อผิดพลาด', err?.message || 'ไม่สามารถค้นหาข้อมูลได้ในขณะนี้', 'alert-circle');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+                if (window.lucide) lucide.createIcons();
+            }
+        }
+
+        function displayCustomerCard(member) {
+            const card = document.getElementById('customer-result-card');
+            card.classList.remove('hidden');
+
+            document.getElementById('res-member-id').textContent = member.member_code;
+            document.getElementById('res-member-name').textContent = member.full_name;
+            document.getElementById('res-member-points').textContent = member.points;
+            document.getElementById('res-member-note').textContent = `สถานะ: ${member.note || 'สมาชิกทั่วไป'}`;
+
+            const sortedRewards = [...rewardsList].sort((a, b) => a.points_required - b.points_required);
+            let targetPoints = sortedRewards.length > 0 ? sortedRewards[sortedRewards.length - 1].points_required : 100;
+            let nextReward = sortedRewards.find(r => r.points_required > member.points);
+
+            if (nextReward) {
+                targetPoints = nextReward.points_required;
+                const diff = targetPoints - member.points;
+                document.getElementById('res-progress-label').textContent = `เป้าหมายถัดไป: ${nextReward.title} (${targetPoints} แต้ม)`;
+                document.getElementById('res-reward-hint').innerHTML = `<i data-lucide="sparkles" class="w-4 h-4 shrink-0"></i><span>สะสมเพิ่มอีก <b>${diff} แต้ม</b> เพื่อแลกรับ "${nextReward.title}"</span>`;
+            } else if (sortedRewards.length > 0) {
+                document.getElementById('res-progress-label').textContent = `ยอดเยี่ยม! แต้มของคุณเพียงพอแลกของรางวัลได้ทุกรายการ`;
+                document.getElementById('res-reward-hint').innerHTML = `<i data-lucide="party-popper" class="w-4 h-4 shrink-0"></i><span>สามารถแจ้งหน้าร้านเพื่อขอแลกของรางวัลได้เลยค่ะ</span>`;
+            }
+
+            const percent = Math.min(100, Math.round((member.points / targetPoints) * 100));
+            document.getElementById('res-progress-percent').textContent = `${percent}%`;
+            document.getElementById('res-progress-bar').style.width = `${percent}%`;
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function renderCustomerRewards() {
+            const grid = document.getElementById('customer-rewards-grid');
+            if (rewardsList.length === 0) {
+                grid.innerHTML = `<p class="text-xs text-yayaMuted col-span-full text-center py-6">ยังไม่มีรายการของรางวัลในขณะนี้</p>`;
+                return;
+            }
+
+            grid.innerHTML = rewardsList.map(r => `
+                <div class="p-4 rounded-2xl bg-cream-50/90 border border-cream-200 flex flex-col justify-between hover:border-yayaPink-300 transition">
+                    <div>
+                        <span class="inline-block px-2 py-0.5 bg-yayaPink-100 text-yayaPink-600 text-[10px] font-semibold rounded-md mb-2">
+                            ${escapeHTML(r.tag || 'สิทธิพิเศษ')}
+                        </span>
+                        <h4 class="text-sm font-semibold text-yayaText leading-snug">${escapeHTML(r.title)}</h4>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-cream-200 flex items-center justify-between">
+                        <span class="text-xs text-yayaMuted">ใช้แต้มแลก</span>
+                        <span class="text-sm font-bold text-yayaPink-500">${r.points_required} แต้ม</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ================= ระบบยืนยันตัวตนแอดมิน (Supabase Auth) =================
+        async function checkAuthSession() {
+            try {
+                const { data: { session } } = await supabaseClient.auth.getSession();
+                if (session && session.user) {
+                    await verifyAndLoadAdmin(session.user);
+                } else {
+                    showAdminLoginUI();
+                }
+            } catch (e) {
+                showAdminLoginUI();
+            }
+        }
+
+        async function handleAdminLogin(event) {
+            event.preventDefault();
+            const email = document.getElementById('admin-email-input').value.trim();
+            const password = document.getElementById('admin-password-input').value;
+            const btn = document.getElementById('btn-admin-login');
+            const errBox = document.getElementById('admin-login-error-box');
+
+            errBox.classList.add('hidden');
+            btn.disabled = true;
+            btn.innerHTML = `<span>กำลังตรวจสอบสิทธิ์...</span>`;
+
+            try {
+                const { data, error } = await supabaseClient.auth.signInWithPassword({
+                    email: email,
+                    password: password
+                });
+
+                if (error) throw error;
+
+                if (data.user) {
+                    await verifyAndLoadAdmin(data.user);
+                }
+            } catch (err) {
+                console.error('Login failed:', err);
+                const rawMsg = err?.message || 'อีเมลหรือรหัสผ่านไม่ถูกต้อง';
+                let friendlyMsg = `เข้าสู่ระบบไม่สำเร็จ: ${rawMsg}`;
+                
+                if (rawMsg.toLowerCase().includes('fetch') || rawMsg.toLowerCase().includes('network')) {
+                    friendlyMsg = 'หน้าต่างแสดงตัวอย่างในแอปนี้บล็อกการเชื่อมต่ออินเทอร์เน็ตภายนอก กรุณาดาวน์โหลดไฟล์ index.html ไปเปิดในเบราว์เซอร์ (Safari / Chrome) หรืออัปโหลดขึ้นโฮสต์เพื่อเข้าใช้งานจริงค่ะ';
+                } else if (rawMsg.toLowerCase().includes('invalid login credentials')) {
+                    friendlyMsg = 'อีเมลหรือรหัสผ่านไม่ถูกต้อง (หรือยังไม่ได้สร้างบัญชีนี้ในเมนู Authentication > Users ของ Supabase ค่ะ)';
+                }
+
+                errBox.textContent = friendlyMsg;
+                errBox.classList.remove('hidden');
+                showToast('เข้าสู่ระบบไม่สำเร็จ', rawMsg, 'alert-circle');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i data-lucide="log-in" class="w-4 h-4"></i><span>เข้าสู่ระบบ</span>`;
+                if (window.lucide) lucide.createIcons();
+            }
+        }
+
+        async function verifyAndLoadAdmin(user) {
+            const errBox = document.getElementById('admin-login-error-box');
+            try {
+                const { data: adminRecord, error } = await supabaseClient
+                    .from('yaya_admin_users')
+                    .select('user_id, role_name')
+                    .eq('user_id', user.id)
+                    .maybeSingle();
+
+                if (error) throw error;
+
+                if (!adminRecord) {
+                    await supabaseClient.auth.signOut();
+                    showAdminLoginUI();
+                    errBox.textContent = `บัญชี ${user.email} (UID: ${user.id}) ยังไม่ได้ถูกเพิ่มสิทธิ์ในตาราง yaya_admin_users ค่ะ`;
+                    errBox.classList.remove('hidden');
+                    showToast('ไม่มีสิทธิ์เข้าถึง', 'บัญชีนี้ไม่ได้รับสิทธิ์แอดมินร้านญาญ่าค่ะ', 'shield-alert');
+                    return;
+                }
+
+                isAdminVerified = true;
+                errBox.classList.add('hidden');
+                document.getElementById('admin-login-box').classList.add('hidden');
+                document.getElementById('admin-dashboard-box').classList.remove('hidden');
+                document.getElementById('admin-logged-email').textContent = `${user.email} (${adminRecord.role_name})`;
+                
+                const navIcon = document.getElementById('nav-admin-icon');
+                if (navIcon) navIcon.setAttribute('data-lucide', 'unlock');
+
+                await loadAdminMembers();
+                renderAdminRewards();
+                if (window.lucide) lucide.createIcons();
+            } catch (err) {
+                console.error('Admin verification error:', err);
+                errBox.textContent = `ตรวจสอบสิทธิ์ไม่สำเร็จ: ${err?.message || 'เกิดข้อผิดพลาด'}`;
+                errBox.classList.remove('hidden');
+                showAdminLoginUI();
+            }
+        }
+
+        function showAdminLoginUI() {
+            isAdminVerified = false;
+            document.getElementById('admin-login-box').classList.remove('hidden');
+            document.getElementById('admin-dashboard-box').classList.add('hidden');
+            const navIcon = document.getElementById('nav-admin-icon');
+            if (navIcon) navIcon.setAttribute('data-lucide', 'lock');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        async function handleAdminLogout() {
+            await supabaseClient.auth.signOut();
+            adminMembersList = [];
+            showAdminLoginUI();
+            showToast('ออกจากระบบแล้ว', 'ออกจากระบบหลังบ้านเรียบร้อยค่ะ', 'log-out');
+        }
+
+        // ================= ฟังก์ชันจัดการข้อมูลในหลังบ้าน (CRUD จริง) =================
+        async function loadAdminMembers() {
+            if (!isAdminVerified) return;
+            try {
+                const { data, error } = await supabaseClient
+                    .from('yaya_members')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                if (error) throw error;
+
+                adminMembersList = data || [];
+                renderAdminMembers();
+            } catch (err) {
+                console.error('Load members error:', err);
+                showToast('โหลดข้อมูลไม่สำเร็จ', 'ไม่สามารถดึงรายชื่อสมาชิกได้', 'alert-circle');
+            }
+        }
+
+        function renderAdminMembers() {
+            const list = document.getElementById('admin-members-list');
+            const filterText = (document.getElementById('admin-member-filter')?.value || '').trim().toLowerCase();
+            
+            const filtered = adminMembersList.filter(m => 
+                m.member_code.toLowerCase().includes(filterText) || 
+                m.full_name.toLowerCase().includes(filterText)
+            );
+
+            document.getElementById('admin-member-count').textContent = adminMembersList.length;
+
+            if (filtered.length === 0) {
+                list.innerHTML = `<p class="text-xs text-yayaMuted text-center py-6">ไม่พบรายชื่อสมาชิก</p>`;
+                return;
+            }
+
+            list.innerHTML = filtered.map(m => {
+                const isConfirming = pendingDeleteMemberId === m.id;
+                return `
+                <div class="p-4 rounded-2xl bg-cream-50/90 border border-cream-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 bg-white border border-cream-200 rounded-md text-xs font-semibold text-yayaPink-600">${escapeHTML(m.member_code)}</span>
+                            <span class="font-semibold text-sm text-yayaText">${escapeHTML(m.full_name)}</span>
+                        </div>
+                        <p class="text-xs text-yayaMuted mt-1">แต้มปัจจุบัน: <strong class="text-yayaPink-500 text-sm">${m.points}</strong> แต้ม</p>
+                    </div>
+                    
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button onclick="adjustPoints('${m.id}', -10)" class="px-2.5 py-1.5 rounded-xl bg-white border border-cream-200 hover:bg-red-50 hover:text-red-500 text-xs font-medium transition">-10</button>
+                        <button onclick="adjustPoints('${m.id}', -1)" class="px-2.5 py-1.5 rounded-xl bg-white border border-cream-200 hover:bg-red-50 hover:text-red-500 text-xs font-medium transition">-1</button>
+                        <button onclick="adjustPoints('${m.id}', 1)" class="heart-pulse-btn px-2.5 py-1.5 rounded-xl bg-yayaPink-100 hover:bg-yayaPink-200 text-yayaPink-600 text-xs font-semibold transition">+1 แต้ม</button>
+                        <button onclick="adjustPoints('${m.id}', 10)" class="heart-pulse-btn px-2.5 py-1.5 rounded-xl bg-yayaPink-400 hover:bg-yayaPink-500 text-white text-xs font-semibold transition shadow-sm">+10 แต้ม</button>
+                        
+                        ${isConfirming ? `
+                            <button onclick="confirmDeleteMember('${m.id}')" class="px-2.5 py-1.5 rounded-xl bg-red-500 text-white text-xs font-medium ml-1 transition">ยืนยันลบ</button>
+                            <button onclick="cancelDeleteMember()" class="px-2 py-1.5 rounded-xl bg-gray-200 text-gray-700 text-xs ml-0.5 transition">ยกเลิก</button>
+                        ` : `
+                            <button onclick="requestDeleteMember('${m.id}')" title="ลบรายชื่อ" class="p-1.5 rounded-xl text-yayaMuted hover:text-red-500 hover:bg-red-50 ml-1 transition">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        `}
+                    </div>
+                </div>
+            `}).join('');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        async function adjustPoints(memberId, amount) {
+            const member = adminMembersList.find(m => m.id === memberId);
+            if (!member) return;
+
+            const newPoints = Math.max(0, member.points + amount);
+            try {
+                const { error } = await supabaseClient
+                    .from('yaya_members')
+                    .update({ points: newPoints, updated_at: new Date().toISOString() })
+                    .eq('id', memberId);
+
+                if (error) throw error;
+
+                member.points = newPoints;
+                renderAdminMembers();
+                
+                if (currentSearchedMemberCode && currentSearchedMemberCode.toLowerCase() === member.member_code.toLowerCase()) {
+                    displayCustomerCard(member);
+                }
+
+                showToast('อัปเดตแต้มสำเร็จ', `${member.full_name} มีแต้มสะสม ${newPoints} แต้มแล้ว`, 'sparkles');
+            } catch (err) {
+                console.error('Update points error:', err);
+                showToast('อัปเดตไม่สำเร็จ', 'เกิดข้อผิดพลาดในการบันทึกแต้ม กรุณาลองใหม่ค่ะ', 'alert-circle');
+            }
+        }
+
+        async function handleAddMember(event) {
+            event.preventDefault();
+            const codeInput = document.getElementById('new-member-code');
+            const nameInput = document.getElementById('new-member-name');
+            const pointsInput = document.getElementById('new-member-points');
+            const btn = document.getElementById('btn-add-member');
+
+            const code = codeInput.value.trim().toUpperCase();
+            const name = nameInput.value.trim();
+            const points = Math.max(0, parseInt(pointsInput.value, 10) || 0);
+
+            btn.disabled = true;
+            btn.textContent = 'กำลังบันทึก...';
+
+            try {
+                const { data, error } = await supabaseClient
+                    .from('yaya_members')
+                    .insert([{ member_code: code, full_name: name, points: points, note: 'สมาชิกทั่วไป' }])
+                    .select()
+                    .single();
+
+                if (error) {
+                    if (error.code === '23505') {
+                        showToast('รหัสสมาชิกซ้ำ', `รหัส ${code} มีในระบบแล้ว กรุณาใช้รหัสอื่นค่ะ`, 'alert-circle');
+                        return;
+                    }
+                    throw error;
+                }
+
+                adminMembersList.unshift(data);
+                codeInput.value = '';
+                nameInput.value = '';
+                pointsInput.value = '0';
+                renderAdminMembers();
+                showToast('เพิ่มสมาชิกสำเร็จ', `เพิ่ม ${name} (${code}) ลงฐานข้อมูลเรียบร้อยแล้ว`, 'user-check');
+            } catch (err) {
+                console.error('Add member error:', err);
+                showToast('เพิ่มสมาชิกไม่สำเร็จ', 'กรุณาตรวจสอบข้อมูลและลองใหม่อีกครั้ง', 'alert-circle');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '+ เพิ่มสมาชิก';
+            }
+        }
+
+        function requestDeleteMember(memberId) {
+            pendingDeleteMemberId = memberId;
+            renderAdminMembers();
+        }
+
+        function cancelDeleteMember() {
+            pendingDeleteMemberId = null;
+            renderAdminMembers();
+        }
+
+        async function confirmDeleteMember(memberId) {
+            try {
+                const { error } = await supabaseClient
+                    .from('yaya_members')
+                    .delete()
+                    .eq('id', memberId);
+
+                if (error) throw error;
+
+                const removed = adminMembersList.find(m => m.id === memberId);
+                adminMembersList = adminMembersList.filter(m => m.id !== memberId);
+                pendingDeleteMemberId = null;
+                renderAdminMembers();
+                showToast('ลบสมาชิกเรียบร้อย', `ลบรายชื่อ ${removed ? removed.full_name : ''} ออกจากฐานข้อมูลแล้ว`, 'trash-2');
+            } catch (err) {
+                console.error('Delete member error:', err);
+                showToast('ลบไม่สำเร็จ', 'เกิดข้อผิดพลาดในการลบข้อมูล', 'alert-circle');
+            }
+        }
+
+        function renderAdminRewards() {
+            const list = document.getElementById('admin-rewards-list');
+            if (!list) return;
+
+            if (rewardsList.length === 0) {
+                list.innerHTML = `<p class="text-xs text-yayaMuted text-center py-4">ยังไม่มีรายการของรางวัล</p>`;
+                return;
+            }
+
+            list.innerHTML = rewardsList.map(r => {
+                const isConfirming = pendingDeleteRewardId === r.id;
+                return `
+                <div class="p-3.5 rounded-2xl bg-cream-50/90 border border-cream-200 flex items-center justify-between gap-3">
+                    <div>
+                        <p class="text-sm font-semibold text-yayaText">${escapeHTML(r.title)}</p>
+                        <p class="text-xs text-yayaPink-500 font-medium">ใช้ ${r.points_required} แต้ม</p>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        ${isConfirming ? `
+                            <button onclick="confirmDeleteReward(${r.id})" class="px-2.5 py-1.5 rounded-xl bg-red-500 text-white text-xs font-medium transition">ยืนยันลบ</button>
+                            <button onclick="cancelDeleteReward()" class="px-2 py-1.5 rounded-xl bg-gray-200 text-gray-700 text-xs transition">ยกเลิก</button>
+                        ` : `
+                            <button onclick="requestDeleteReward(${r.id})" class="p-2 rounded-xl text-yayaMuted hover:text-red-500 hover:bg-red-50 transition">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        `}
+                    </div>
+                </div>
+            `}).join('');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        async function handleAddReward(event) {
+            event.preventDefault();
+            const titleInput = document.getElementById('new-reward-title');
+            const pointsInput = document.getElementById('new-reward-points');
+            const btn = document.getElementById('btn-add-reward');
+
+            const title = titleInput.value.trim();
+            const pointsRequired = parseInt(pointsInput.value, 10);
+
+            btn.disabled = true;
+            btn.textContent = 'กำลังบันทึก...';
+
+            try {
+                const { data, error } = await supabaseClient
+                    .from('yaya_rewards')
+                    .insert([{ title: title, points_required: pointsRequired, tag: 'สิทธิพิเศษ', is_active: true }])
+                    .select()
+                    .single();
+
+                if (error) throw error;
+
+                rewardsList.push(data);
+                rewardsList.sort((a, b) => a.points_required - b.points_required);
+                titleInput.value = '';
+                pointsInput.value = '';
+                renderCustomerRewards();
+                renderAdminRewards();
+                showToast('เพิ่มของรางวัลสำเร็จ', 'บันทึกของรางวัลใหม่ลงฐานข้อมูลเรียบร้อยแล้วค่ะ', 'gift');
+            } catch (err) {
+                console.error('Add reward error:', err);
+                showToast('เพิ่มของรางวัลไม่สำเร็จ', 'กรุณาลองใหม่อีกครั้งค่ะ', 'alert-circle');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '+ เพิ่มของรางวัล';
+            }
+        }
+
+        function requestDeleteReward(rewardId) {
+            pendingDeleteRewardId = rewardId;
+            renderAdminRewards();
+        }
+
+        function cancelDeleteReward() {
+            pendingDeleteRewardId = null;
+            renderAdminRewards();
+        }
+
+        async function confirmDeleteReward(rewardId) {
+            try {
+                const { error } = await supabaseClient
+                    .from('yaya_rewards')
+                    .delete()
+                    .eq('id', rewardId);
+
+                if (error) throw error;
+
+                rewardsList = rewardsList.filter(r => r.id !== rewardId);
+                pendingDeleteRewardId = null;
+                renderCustomerRewards();
+                renderAdminRewards();
+                showToast('ลบของรางวัลแล้ว', 'อัปเดตรายการของรางวัลเรียบร้อย', 'trash-2');
+            } catch (err) {
+                console.error('Delete reward error:', err);
+                showToast('ลบไม่สำเร็จ', 'เกิดข้อผิดพลาดในการลบของรางวัล', 'alert-circle');
+            }
+        }
+
+        async function saveShopSettings() {
+            const newName = document.getElementById('setting-shop-name').value.trim() || 'ร้านญาญ่า';
+            const newTagline = document.getElementById('setting-shop-tagline').value.trim();
+            const btn = document.getElementById('btn-save-shop');
+
+            btn.disabled = true;
+            btn.textContent = 'กำลังบันทึก...';
+
+            try {
+                const { error } = await supabaseClient
+                    .from('yaya_shop_settings')
+                    .upsert({
+                        id: 1,
+                        shop_name: newName,
+                        shop_tagline: newTagline,
+                        updated_at: new Date().toISOString()
+                    });
+
+                if (error) throw error;
+
+                applyShopSettingsUI(newName, newTagline);
+                showToast('บันทึกการตั้งค่าแล้ว', 'อัปเดตชื่อร้านและคำโปรยบนฐานข้อมูลเรียบร้อยค่ะ', 'check-circle-2');
+            } catch (err) {
+                console.error('Save shop settings error:', err);
+                showToast('บันทึกไม่สำเร็จ', 'เกิดข้อผิดพลาดในการบันทึกข้อมูลร้านค้า', 'alert-circle');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'บันทึกการเปลี่ยนแปลง';
+            }
+        }
+
+        // ================= ฟังก์ชันเสริม (UI & Security) =================
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function initHeartPulseButtons() {
+            document.addEventListener('pointerdown', (e) => {
+                if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+                const btn = e.target.closest('.heart-pulse-btn');
+                if (!btn) return;
+
+                btn.classList.remove('is-heart-pulsing');
+                void btn.offsetWidth;
+                btn.classList.add('is-heart-pulsing');
+
+                const heart = document.createElement('span');
+                heart.className = 'floating-mini-heart';
+                heart.textContent = '♥';
+                heart.style.left = `${e.clientX}px`;
+                heart.style.top = `${e.clientY}px`;
+                document.body.appendChild(heart);
+
+                heart.addEventListener('animationend', () => {
+                    heart.remove();
+                });
+            });
+        }
+
+        let toastTimeout;
+        function showToast(title, message, iconName = 'sparkles') {
+            const toast = document.getElementById('toast-box');
+            document.getElementById('toast-title').textContent = title;
+            document.getElementById('toast-message').textContent = message;
+            document.getElementById('toast-icon').innerHTML = `<i data-lucide="${iconName}" class="w-5 h-5"></i>`;
+            if (window.lucide) lucide.createIcons();
+
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3200);
+        }
+    </script>
+</body>
+</html>
